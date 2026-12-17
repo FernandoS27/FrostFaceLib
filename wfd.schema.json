@@ -1,0 +1,1462 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WFD document",
+  "description": "A WFD face document in its JSON encoding (docs/WFD_DESIGN.md §6). It checks each field's name, type and values. The rules between records (§2.5) are the library's validator's.",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string" },
+    "wfd": { "const": 1 },
+    "generator": { "type": "string" },
+    "rig": {
+      "anyOf": [
+        { "$ref": "#/$defs/RIG_" },
+        { "type": "null" }
+      ]
+    },
+    "groups": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/LGRP" }
+    },
+    "rigName": { "type": "string" },
+    "native": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "wc3": { "$ref": "#/$defs/W3DC" }
+          },
+          "required": [
+            "wc3"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "sc2": { "$ref": "#/$defs/S2DC" }
+          },
+          "required": [
+            "sc2"
+          ],
+          "additionalProperties": false
+        },
+        { "$ref": "#/$defs/preservedBlock" },
+        { "type": "null" }
+      ]
+    },
+    "unknownChunks": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/unknownChunk" }
+    },
+    "text": { "type": "string", "contentEncoding": "base64", "pattern": "^([A-Za-z0-9+/]{4})*([A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$" }
+  },
+  "required": [
+    "wfd"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "f32": {
+      "anyOf": [
+        { "type": "number", "minimum": -3.4028235e+38, "maximum": 3.4028235e+38 },
+        {
+          "enum": [
+            "nan",
+            "inf",
+            "-inf"
+          ]
+        }
+      ]
+    },
+    "keyList": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": { "$ref": "#/$defs/f32" },
+        "anyOf": [
+          { "minItems": 2, "maxItems": 2 },
+          { "minItems": 4, "maxItems": 4 }
+        ]
+      }
+    },
+    "preservedBlock": {
+      "title": "preserved native block",
+      "type": "object",
+      "properties": {
+        "slot": { "type": "integer", "minimum": 3, "maximum": 4294967295 },
+        "count": { "type": "integer", "minimum": 1, "maximum": 4294967295, "default": 1 }
+      },
+      "required": [
+        "slot"
+      ],
+      "additionalProperties": false
+    },
+    "unknownChunk": {
+      "title": "preserved chunk",
+      "type": "object",
+      "properties": {
+        "slot": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        "tag": {
+          "anyOf": [
+            { "type": "string", "minLength": 4, "maxLength": 4 },
+            { "type": "integer", "minimum": 0, "maximum": 4294967295 }
+          ]
+        },
+        "version": { "type": "integer", "minimum": 0, "maximum": 65535 },
+        "stride": { "type": "integer", "minimum": 0, "maximum": 65535 },
+        "count": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        "bytes": { "type": "string", "contentEncoding": "base64", "pattern": "^([A-Za-z0-9+/]{4})*([A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$" }
+      },
+      "required": [
+        "tag"
+      ],
+      "additionalProperties": false
+    },
+    "RIG_": {
+      "title": "rig",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "model": { "type": "string" },
+        "bones": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/BONE" }
+        },
+        "controls": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/CTRL" }
+        },
+        "poses": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/POSE" }
+        },
+        "layers": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/LAYR" }
+        },
+        "maps": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/MAP_" }
+        },
+        "playback": {
+          "type": "object",
+          "properties": {
+            "binding": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "allBones",
+                    "availableBones"
+                  ]
+                },
+                { "type": "integer", "minimum": 0, "maximum": 255 }
+              ],
+              "default": "availableBones"
+            },
+            "shape": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "linear",
+                    "smooth"
+                  ]
+                },
+                { "type": "integer", "minimum": 0, "maximum": 255 }
+              ],
+              "default": "smooth"
+            },
+            "space": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "matrix",
+                    "trs"
+                  ]
+                },
+                { "type": "integer", "minimum": 0, "maximum": 255 }
+              ],
+              "default": "trs"
+            },
+            "endsWithAudio": { "type": "boolean", "default": true },
+            "audioStart": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "zero",
+                    "lineStart"
+                  ]
+                },
+                { "type": "integer", "minimum": 0, "maximum": 255 }
+              ],
+              "default": "zero"
+            },
+            "fadeInFrom": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "start",
+                    "firstKey"
+                  ]
+                },
+                { "type": "integer", "minimum": 0, "maximum": 255 }
+              ],
+              "default": "firstKey"
+            },
+            "stopFade": { "type": "boolean", "default": true },
+            "descendants": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "follow",
+                    "stay"
+                  ]
+                },
+                { "type": "integer", "minimum": 0, "maximum": 255 }
+              ],
+              "default": "follow"
+            },
+            "fadeIn": { "$ref": "#/$defs/f32", "default": 0.2 },
+            "fadeOut": { "$ref": "#/$defs/f32", "default": 0.2 },
+            "modelMix": {
+              "anyOf": [
+                { "type": "string", "description": "A control's name in the rig" },
+                { "type": "null" }
+              ]
+            },
+            "keepsHeldValues": { "type": "boolean", "default": false }
+          },
+          "additionalProperties": false
+        },
+        "native": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "wc3": { "$ref": "#/$defs/W3RG" }
+              },
+              "required": [
+                "wc3"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "sc2": { "$ref": "#/$defs/S2RG" }
+              },
+              "required": [
+                "sc2"
+              ],
+              "additionalProperties": false
+            },
+            { "$ref": "#/$defs/preservedBlock" },
+            { "type": "null" }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "BONE": {
+      "title": "bone",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "rest": {
+          "type": "object",
+          "properties": {
+            "position": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/f32" },
+              "minItems": 3,
+              "maxItems": 3,
+              "default": [0, 0, 0]
+            },
+            "rotation": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/f32" },
+              "minItems": 4,
+              "maxItems": 4,
+              "default": [0, 0, 0, 1]
+            },
+            "scale": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/f32" },
+              "minItems": 3,
+              "maxItems": 3,
+              "default": [1, 1, 1]
+            }
+          },
+          "additionalProperties": false
+        },
+        "weight": { "$ref": "#/$defs/f32", "default": 1 },
+        "weightControl": {
+          "anyOf": [
+            { "type": "string", "description": "A control's name in the rig" },
+            { "type": "null" }
+          ]
+        },
+        "native": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "wc3": { "$ref": "#/$defs/W3BN" }
+              },
+              "required": [
+                "wc3"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "sc2": { "$ref": "#/$defs/S2BN" }
+              },
+              "required": [
+                "sc2"
+              ],
+              "additionalProperties": false
+            },
+            { "$ref": "#/$defs/preservedBlock" },
+            { "type": "null" }
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "W3BN": {
+      "title": "Warcraft III bone block",
+      "type": "object",
+      "properties": {
+        "hash": { "type": "string", "pattern": "^[0-9A-Fa-f]{1,16}$" },
+        "storedName": { "type": "string" },
+        "weighted": {
+          "anyOf": [
+            { "$ref": "#/$defs/W3TF" },
+            { "type": "null" }
+          ]
+        },
+        "storedLinks": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/W3BL" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "W3TF": {
+      "title": "native transform",
+      "type": "object",
+      "properties": {
+        "position": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/f32" },
+          "minItems": 3,
+          "maxItems": 3,
+          "default": [0, 0, 0]
+        },
+        "rotation": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/f32" },
+          "minItems": 4,
+          "maxItems": 4,
+          "default": [0, 0, 0, 1]
+        },
+        "scale": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/f32" },
+          "minItems": 3,
+          "maxItems": 3,
+          "default": [1, 1, 1]
+        }
+      },
+      "additionalProperties": false
+    },
+    "W3BL": {
+      "title": "stored bone pose",
+      "type": "object",
+      "properties": {
+        "node": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        "position": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/f32" },
+          "minItems": 3,
+          "maxItems": 3,
+          "default": [0, 0, 0]
+        },
+        "rotation": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/f32" },
+          "minItems": 4,
+          "maxItems": 4,
+          "default": [0, 0, 0, 1]
+        },
+        "scale": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/f32" },
+          "minItems": 3,
+          "maxItems": 3,
+          "default": [0, 0, 0]
+        }
+      },
+      "additionalProperties": false
+    },
+    "S2BN": {
+      "title": "StarCraft II bone block",
+      "type": "object",
+      "properties": {
+        "hash": { "type": "string", "pattern": "^[0-9A-Fa-f]{1,16}$" },
+        "referenceBone": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647, "default": 2147483647 },
+        "storedBind": {
+          "anyOf": [
+            { "$ref": "#/$defs/S2TF" },
+            { "type": "null" }
+          ]
+        },
+        "storedLinks": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/S2BL" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "S2TF": {
+      "title": "native transform",
+      "type": "object",
+      "properties": {
+        "position": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/f32" },
+          "minItems": 3,
+          "maxItems": 3,
+          "default": [0, 0, 0]
+        },
+        "rotation": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/f32" },
+          "minItems": 4,
+          "maxItems": 4,
+          "default": [0, 0, 0, 1]
+        },
+        "scale": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/f32" },
+          "minItems": 3,
+          "maxItems": 3,
+          "default": [1, 1, 1]
+        }
+      },
+      "additionalProperties": false
+    },
+    "S2BL": {
+      "title": "stored bone pose",
+      "type": "object",
+      "properties": {
+        "node": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        "position": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/f32" },
+          "minItems": 3,
+          "maxItems": 3,
+          "default": [0, 0, 0]
+        },
+        "rotation": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/f32" },
+          "minItems": 4,
+          "maxItems": 4,
+          "default": [0, 0, 0, 1]
+        },
+        "scale": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/f32" },
+          "minItems": 3,
+          "maxItems": 3,
+          "default": [0, 0, 0]
+        }
+      },
+      "additionalProperties": false
+    },
+    "CTRL": {
+      "title": "control",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "min": { "$ref": "#/$defs/f32", "default": 0 },
+        "max": { "$ref": "#/$defs/f32", "default": 1 },
+        "combine": {
+          "anyOf": [
+            {
+              "enum": [
+                "sum",
+                "product",
+                "max",
+                "min"
+              ]
+            },
+            { "type": "integer", "minimum": 0, "maximum": 255 }
+          ],
+          "default": "sum"
+        },
+        "curveMode": {
+          "anyOf": [
+            {
+              "enum": [
+                "add",
+                "max"
+              ]
+            },
+            { "type": "integer", "minimum": 0, "maximum": 255 }
+          ],
+          "default": "add"
+        },
+        "inputs": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/INPT" }
+        },
+        "native": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "wc3": { "$ref": "#/$defs/W3CT" }
+              },
+              "required": [
+                "wc3"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "sc2": { "$ref": "#/$defs/S2CT" }
+              },
+              "required": [
+                "sc2"
+              ],
+              "additionalProperties": false
+            },
+            { "$ref": "#/$defs/preservedBlock" },
+            { "type": "null" }
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "INPT": {
+      "title": "input",
+      "type": "object",
+      "properties": {
+        "from": { "type": "string", "description": "A control's name in the rig" },
+        "function": {
+          "anyOf": [
+            {
+              "enum": [
+                "linear",
+                "power",
+                "reciprocal",
+                "remap",
+                "suppress"
+              ]
+            },
+            { "type": "integer", "minimum": 0, "maximum": 255 }
+          ],
+          "default": "linear"
+        },
+        "keys": { "$ref": "#/$defs/keyList" }
+      },
+      "required": [
+        "from"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "function": {
+                "enum": [
+                  "linear",
+                  0
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "scale": { "$ref": "#/$defs/f32", "default": 1 },
+              "offset": { "$ref": "#/$defs/f32", "default": 0 }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "function": {
+                "enum": [
+                  "power",
+                  1
+                ]
+              }
+            },
+            "required": [
+              "function"
+            ]
+          },
+          "then": {
+            "properties": {
+              "scale": { "$ref": "#/$defs/f32", "default": 1 },
+              "exponent": { "$ref": "#/$defs/f32", "default": 2 },
+              "even": { "type": "boolean", "default": false }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "function": {
+                "enum": [
+                  "reciprocal",
+                  2
+                ]
+              }
+            },
+            "required": [
+              "function"
+            ]
+          },
+          "then": {
+            "properties": {
+              "floor": { "$ref": "#/$defs/f32", "default": "-inf" }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "function": {
+                "enum": [
+                  "remap",
+                  3
+                ]
+              }
+            },
+            "required": [
+              "function"
+            ]
+          },
+          "then": {
+            "properties": {
+              "interpolation": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "hermite",
+                      "linear"
+                    ]
+                  },
+                  { "type": "integer", "minimum": 0, "maximum": 255 }
+                ],
+                "default": "hermite"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "function": {
+                "enum": [
+                  "suppress",
+                  4
+                ]
+              }
+            },
+            "required": [
+              "function"
+            ]
+          },
+          "then": {
+            "properties": {
+              "factor": { "$ref": "#/$defs/f32", "default": 1 }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "function": { "type": "integer", "minimum": 5, "maximum": 255 }
+            },
+            "required": [
+              "function"
+            ]
+          },
+          "then": {
+            "properties": {
+              "flags": { "type": "integer", "minimum": 0, "maximum": 255, "default": 0 },
+              "parameters": {
+                "type": "array",
+                "items": { "$ref": "#/$defs/f32" },
+                "minItems": 4,
+                "maxItems": 4
+              }
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "W3CT": {
+      "title": "Warcraft III control block",
+      "type": "object",
+      "properties": {
+        "hash": { "type": "string", "pattern": "^[0-9A-Fa-f]{1,16}$" },
+        "nodeType": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647, "default": -1 },
+        "userProperties": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/W3UP" }
+        },
+        "links": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/W3LK" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "W3UP": {
+      "title": "user property",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "type": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647, "default": 0 },
+        "integer": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647, "default": 0 },
+        "real": { "$ref": "#/$defs/f32", "default": 0 },
+        "choices": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/W3TX" }
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "W3TX": {
+      "title": "native string",
+      "type": "object",
+      "properties": {
+        "value": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "W3LK": {
+      "title": "stored link",
+      "type": "object",
+      "properties": {
+        "function": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647, "default": 1 },
+        "parameters": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/W3RL" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "W3RL": {
+      "title": "native f32",
+      "type": "object",
+      "properties": {
+        "value": { "$ref": "#/$defs/f32", "default": 0 }
+      },
+      "additionalProperties": false
+    },
+    "S2CT": {
+      "title": "StarCraft II control block",
+      "type": "object",
+      "properties": {
+        "hash": { "type": "string", "pattern": "^[0-9A-Fa-f]{1,16}$" },
+        "nodeType": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647, "default": -1 },
+        "userProperties": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/S2UP" }
+        },
+        "links": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/S2LK" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "S2UP": {
+      "title": "user property",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "type": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647, "default": 0 },
+        "integer": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647, "default": 0 },
+        "real": { "$ref": "#/$defs/f32", "default": 0 },
+        "choices": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/S2TX" }
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "S2TX": {
+      "title": "native string",
+      "type": "object",
+      "properties": {
+        "value": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "S2LK": {
+      "title": "stored link",
+      "type": "object",
+      "properties": {
+        "function": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647, "default": 1 },
+        "parameters": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/S2RL" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "S2RL": {
+      "title": "native f32",
+      "type": "object",
+      "properties": {
+        "value": { "$ref": "#/$defs/f32", "default": 0 }
+      },
+      "additionalProperties": false
+    },
+    "POSE": {
+      "title": "pose",
+      "type": "object",
+      "properties": {
+        "control": { "type": "string", "description": "A control's name in the rig" },
+        "bones": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/PBON" }
+        }
+      },
+      "required": [
+        "control"
+      ],
+      "additionalProperties": false
+    },
+    "PBON": {
+      "title": "pose bone",
+      "type": "object",
+      "properties": {
+        "bone": { "type": "string", "description": "A bone's name in the rig" },
+        "position": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/f32" },
+          "minItems": 3,
+          "maxItems": 3,
+          "default": [0, 0, 0]
+        },
+        "rotation": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/f32" },
+          "minItems": 4,
+          "maxItems": 4,
+          "default": [0, 0, 0, 1]
+        },
+        "scale": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/f32" },
+          "minItems": 3,
+          "maxItems": 3,
+          "default": [0, 0, 0]
+        }
+      },
+      "required": [
+        "bone"
+      ],
+      "additionalProperties": false
+    },
+    "LAYR": {
+      "title": "layer",
+      "type": "object",
+      "properties": {
+        "control": { "type": "string", "description": "A control's name in the rig" },
+        "threshold": { "$ref": "#/$defs/f32", "default": 0.01 },
+        "animation": { "type": "string" }
+      },
+      "required": [
+        "control"
+      ],
+      "additionalProperties": false
+    },
+    "MAP_": {
+      "title": "map",
+      "type": "object",
+      "properties": {
+        "vocabulary": { "type": "string" },
+        "rows": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/MROW" }
+        }
+      },
+      "required": [
+        "vocabulary"
+      ],
+      "additionalProperties": false
+    },
+    "MROW": {
+      "title": "map row",
+      "type": "object",
+      "properties": {
+        "key": { "type": "string" },
+        "control": { "type": "string", "description": "A control's name in the rig" },
+        "amount": { "$ref": "#/$defs/f32", "default": 1 }
+      },
+      "required": [
+        "key",
+        "control"
+      ],
+      "additionalProperties": false
+    },
+    "W3RG": {
+      "title": "Warcraft III rig block",
+      "type": "object",
+      "properties": {
+        "hash": { "type": "string", "pattern": "^[0-9A-Fa-f]{1,16}$" },
+        "published": { "type": "boolean", "default": true },
+        "userData": { "type": "string" },
+        "phonemeTargets": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/W3PT" }
+        },
+        "extraRows": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/W3MR" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "W3PT": {
+      "title": "phoneme target",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "type": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647, "default": 0 }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "W3MR": {
+      "title": "native map row",
+      "type": "object",
+      "properties": {
+        "position": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        "phoneme": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647, "default": 0 },
+        "target": { "type": "string" },
+        "amount": { "$ref": "#/$defs/f32", "default": 0 }
+      },
+      "additionalProperties": false
+    },
+    "S2RG": {
+      "title": "StarCraft II rig block",
+      "type": "object",
+      "properties": {
+        "hash": { "type": "string", "pattern": "^[0-9A-Fa-f]{1,16}$" },
+        "animEvents": { "type": "integer", "minimum": 0, "maximum": 4294967295, "default": 4294967295 },
+        "phonemeTargets": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/S2TX" }
+        },
+        "extraRows": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/S2MR" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "S2MR": {
+      "title": "native map row",
+      "type": "object",
+      "properties": {
+        "position": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        "phoneme": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647, "default": 0 },
+        "target": { "type": "string" },
+        "amount": { "$ref": "#/$defs/f32", "default": 0 }
+      },
+      "additionalProperties": false
+    },
+    "LGRP": {
+      "title": "group",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "lines": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/LINE" }
+        },
+        "native": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "wc3": { "$ref": "#/$defs/W3GR" }
+              },
+              "required": [
+                "wc3"
+              ],
+              "additionalProperties": false
+            },
+            { "$ref": "#/$defs/preservedBlock" },
+            { "type": "null" }
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "LINE": {
+      "title": "line",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "audio": { "type": "string" },
+        "language": { "type": "string" },
+        "audioLength": { "$ref": "#/$defs/f32", "default": 0 },
+        "frameRate": { "$ref": "#/$defs/f32", "default": 0 },
+        "fades": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "fadeIn": { "$ref": "#/$defs/f32" },
+                "fadeOut": { "$ref": "#/$defs/f32" }
+              },
+              "additionalProperties": false
+            },
+            { "type": "null" }
+          ]
+        },
+        "curves": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/CURV" }
+        },
+        "boneWeights": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/BWGT" }
+        },
+        "overlays": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/OVLY" }
+        },
+        "phonemes": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/PHON" }
+        },
+        "words": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/WORD" }
+        },
+        "generator": { "type": "string" },
+        "native": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "wc3": { "$ref": "#/$defs/W3LN" }
+              },
+              "required": [
+                "wc3"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "sc2": { "$ref": "#/$defs/S2LN" }
+              },
+              "required": [
+                "sc2"
+              ],
+              "additionalProperties": false
+            },
+            { "$ref": "#/$defs/preservedBlock" },
+            { "type": "null" }
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "CURV": {
+      "title": "curve",
+      "type": "object",
+      "properties": {
+        "target": { "type": "string" },
+        "vocabulary": { "type": "string" },
+        "interpolation": {
+          "anyOf": [
+            {
+              "enum": [
+                "hermite",
+                "linear"
+              ]
+            },
+            { "type": "integer", "minimum": 0, "maximum": 255 }
+          ],
+          "default": "hermite"
+        },
+        "owner": {
+          "anyOf": [
+            {
+              "enum": [
+                "authored",
+                "generated"
+              ]
+            },
+            { "type": "integer", "minimum": 0, "maximum": 255 }
+          ],
+          "default": "authored"
+        },
+        "keys": { "$ref": "#/$defs/keyList" }
+      },
+      "required": [
+        "target"
+      ],
+      "additionalProperties": false
+    },
+    "BWGT": {
+      "title": "bone weight",
+      "type": "object",
+      "properties": {
+        "bone": { "type": "string" },
+        "weight": { "$ref": "#/$defs/f32", "default": 1 }
+      },
+      "required": [
+        "bone"
+      ],
+      "additionalProperties": false
+    },
+    "OVLY": {
+      "title": "overlay",
+      "type": "object",
+      "properties": {
+        "group": { "type": "string" },
+        "line": { "type": "string" },
+        "start": { "$ref": "#/$defs/f32", "default": 0 },
+        "strength": { "$ref": "#/$defs/f32", "default": 1 },
+        "speed": { "$ref": "#/$defs/f32", "default": 1 },
+        "blendIn": { "$ref": "#/$defs/f32", "default": 0 },
+        "blendOut": { "$ref": "#/$defs/f32", "default": 0 },
+        "hold": { "type": "boolean", "default": false },
+        "native": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "wc3": { "$ref": "#/$defs/W3EV" }
+              },
+              "required": [
+                "wc3"
+              ],
+              "additionalProperties": false
+            },
+            { "$ref": "#/$defs/preservedBlock" },
+            { "type": "null" }
+          ]
+        }
+      },
+      "required": [
+        "group",
+        "line"
+      ],
+      "additionalProperties": false
+    },
+    "W3EV": {
+      "title": "Warcraft III overlay block",
+      "type": "object",
+      "properties": {
+        "hash": { "type": "string", "pattern": "^[0-9A-Fa-f]{1,16}$" },
+        "payload": { "type": "string" },
+        "id": { "type": "integer", "minimum": 0, "maximum": 4294967295, "default": 0 },
+        "unnamed": { "type": "integer", "minimum": 0, "maximum": 4294967295, "default": 4294967295 },
+        "revision": { "type": "integer", "minimum": -9223372036854775808, "maximum": 9223372036854775807, "default": 0 },
+        "child": { "type": "integer", "minimum": 0, "maximum": 4294967295, "default": 0 }
+      },
+      "additionalProperties": false
+    },
+    "PHON": {
+      "title": "phoneme",
+      "type": "object",
+      "properties": {
+        "symbol": { "type": "string" },
+        "start": { "$ref": "#/$defs/f32", "default": 0 },
+        "end": { "$ref": "#/$defs/f32", "default": 0 },
+        "confidence": { "type": "integer", "minimum": 0, "maximum": 255, "default": 255 }
+      },
+      "required": [
+        "symbol"
+      ],
+      "additionalProperties": false
+    },
+    "WORD": {
+      "title": "word",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string" },
+        "first": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        "last": { "type": "integer", "minimum": 0, "maximum": 4294967295 }
+      },
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "W3LN": {
+      "title": "Warcraft III line block",
+      "type": "object",
+      "properties": {
+        "hash": { "type": "string", "pattern": "^[0-9A-Fa-f]{1,16}$" },
+        "unnamedString": { "type": "string" },
+        "unnamedU32": { "type": "integer", "minimum": 0, "maximum": 4294967295, "default": 4294967295 },
+        "tail": { "$ref": "#/$defs/f32", "default": 0.01 },
+        "template": {
+          "type": "object",
+          "properties": {
+            "groups": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/W3CG" }
+            },
+            "revision": { "type": "integer", "minimum": -9223372036854775808, "maximum": 9223372036854775807, "default": 0 },
+            "nextId": { "type": "integer", "minimum": 0, "maximum": 4294967295, "default": 0 }
+          },
+          "additionalProperties": false
+        },
+        "takeTimes": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/W3RL" }
+        },
+        "takeMore": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/W3ET" }
+        },
+        "editor": {
+          "anyOf": [
+            { "$ref": "#/$defs/W3ED" },
+            { "type": "null" }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "W3CG": {
+      "title": "child event group",
+      "type": "object",
+      "properties": {
+        "events": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/W3CE" }
+        },
+        "weights": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/W3RL" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "W3CE": {
+      "title": "child event",
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer", "minimum": 0, "maximum": 4294967295, "default": 0 },
+        "animation": { "type": "string" },
+        "group": { "type": "string" },
+        "startMin": { "$ref": "#/$defs/f32", "default": 0 },
+        "startMax": { "$ref": "#/$defs/f32", "default": 0 },
+        "magnitudeMin": { "$ref": "#/$defs/f32", "default": 0 },
+        "magnitudeMax": { "$ref": "#/$defs/f32", "default": 0 },
+        "durationMin": { "$ref": "#/$defs/f32", "default": 0 },
+        "durationMax": { "$ref": "#/$defs/f32", "default": 0 },
+        "blendInMin": { "$ref": "#/$defs/f32", "default": 0 },
+        "blendInMax": { "$ref": "#/$defs/f32", "default": 0 },
+        "blendOutMin": { "$ref": "#/$defs/f32", "default": 0 },
+        "blendOutMax": { "$ref": "#/$defs/f32", "default": 0 },
+        "payload": { "type": "string" },
+        "flags": { "type": "integer", "minimum": 0, "maximum": 255, "default": 3 },
+        "probability": { "$ref": "#/$defs/f32", "default": 1 },
+        "durationScaleMin": { "$ref": "#/$defs/f32", "default": 0 },
+        "durationScaleMax": { "$ref": "#/$defs/f32", "default": 0 },
+        "parentMagnitudeMin": { "$ref": "#/$defs/f32", "default": 0 },
+        "parentMagnitudeMax": { "$ref": "#/$defs/f32", "default": 0 },
+        "parentStartMin": { "$ref": "#/$defs/f32", "default": 0 },
+        "parentStartMax": { "$ref": "#/$defs/f32", "default": 0 }
+      },
+      "additionalProperties": false
+    },
+    "W3ET": {
+      "title": "native event",
+      "type": "object",
+      "properties": {
+        "animation": { "type": "string" },
+        "group": { "type": "string" },
+        "start": { "$ref": "#/$defs/f32", "default": 0 },
+        "magnitude": { "$ref": "#/$defs/f32", "default": 1 },
+        "timeScale": { "$ref": "#/$defs/f32", "default": 1 },
+        "blendIn": { "$ref": "#/$defs/f32", "default": 0 },
+        "blendOut": { "$ref": "#/$defs/f32", "default": 0 },
+        "persist": { "type": "boolean", "default": false },
+        "payload": { "type": "string" },
+        "id": { "type": "integer", "minimum": 0, "maximum": 4294967295, "default": 0 },
+        "unnamed": { "type": "integer", "minimum": 0, "maximum": 4294967295, "default": 4294967295 },
+        "revision": { "type": "integer", "minimum": -9223372036854775808, "maximum": 9223372036854775807, "default": 0 },
+        "child": { "type": "integer", "minimum": 0, "maximum": 4294967295, "default": 0 }
+      },
+      "additionalProperties": false
+    },
+    "W3ED": {
+      "title": "editor data",
+      "type": "object",
+      "properties": {
+        "language": { "type": "string" },
+        "coarticulation": { "type": "string" },
+        "analysisText": { "type": "string" },
+        "owners": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/W3CO" }
+        },
+        "audio": { "type": "string" },
+        "audioHash": { "type": "string" },
+        "unnamed": { "type": "string" },
+        "detector": { "type": "string" },
+        "hash": { "type": "string" },
+        "template": {
+          "type": "object",
+          "properties": {
+            "groups": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/W3CG" }
+            },
+            "revision": { "type": "integer", "minimum": -9223372036854775808, "maximum": 9223372036854775807, "default": 0 },
+            "nextId": { "type": "integer", "minimum": 0, "maximum": 4294967295, "default": 0 }
+          },
+          "additionalProperties": false
+        },
+        "take": {
+          "type": "object",
+          "properties": {
+            "events": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/W3ET" }
+            },
+            "times": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/W3RL" }
+            },
+            "more": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/W3ET" }
+            },
+            "names": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/W3TX" }
+            }
+          },
+          "additionalProperties": false
+        },
+        "blob": { "type": "string" },
+        "preview": {
+          "type": "object",
+          "properties": {
+            "integer": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647, "default": 0 },
+            "text": { "type": "string" },
+            "reals": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/f32" },
+              "minItems": 4,
+              "maxItems": 4,
+              "default": [0, 0, 0, 0]
+            },
+            "flag": { "type": "boolean", "default": false }
+          },
+          "additionalProperties": false
+        },
+        "trailing": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647, "default": -1 }
+      },
+      "additionalProperties": false
+    },
+    "W3CO": {
+      "title": "curve owner",
+      "type": "object",
+      "properties": {
+        "curve": { "type": "string" },
+        "analysed": { "type": "boolean", "default": false }
+      },
+      "required": [
+        "curve"
+      ],
+      "additionalProperties": false
+    },
+    "S2LN": {
+      "title": "StarCraft II line block",
+      "type": "object",
+      "properties": {
+        "hash": { "type": "string", "pattern": "^[0-9A-Fa-f]{1,16}$" },
+        "blendIn": { "$ref": "#/$defs/f32", "default": 0.16 },
+        "blendOut": { "$ref": "#/$defs/f32", "default": 0.22 },
+        "unnamedString": { "type": "string" },
+        "unnamedU32": { "type": "integer", "minimum": 0, "maximum": 4294967295, "default": 4294967295 }
+      },
+      "additionalProperties": false
+    },
+    "W3GR": {
+      "title": "Warcraft III group block",
+      "type": "object",
+      "properties": {
+        "hash": { "type": "string", "pattern": "^[0-9A-Fa-f]{1,16}$" },
+        "published": { "type": "boolean", "default": true },
+        "setName": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "W3DC": {
+      "title": "Warcraft III document block",
+      "type": "object",
+      "properties": {
+        "hash": { "type": "string", "pattern": "^[0-9A-Fa-f]{1,16}$" },
+        "sdk": { "type": "integer", "minimum": 0, "maximum": 4294967295, "default": 2181 },
+        "fileFormat": { "type": "integer", "minimum": 0, "maximum": 4294967295, "default": 13 },
+        "licensee": { "type": "string" },
+        "project": { "type": "string" },
+        "licenseeVersion": { "type": "integer", "minimum": 0, "maximum": 4294967295, "default": 1000 },
+        "terminated": { "type": "integer", "minimum": 0, "maximum": 255, "default": 3 }
+      },
+      "additionalProperties": false
+    },
+    "S2DC": {
+      "title": "StarCraft II document block",
+      "type": "object",
+      "properties": {
+        "hash": { "type": "string", "pattern": "^[0-9A-Fa-f]{1,16}$" },
+        "sdk": { "type": "integer", "minimum": 0, "maximum": 4294967295, "default": 1740 },
+        "fileFormat": { "type": "integer", "minimum": 0, "maximum": 4294967295, "default": 222 },
+        "forkTag": { "type": "integer", "minimum": 0, "maximum": 4294967295, "default": 3294035 },
+        "licensee": { "type": "string" },
+        "project": { "type": "string" },
+        "licenseeVersion": { "type": "integer", "minimum": 0, "maximum": 4294967295, "default": 1000 },
+        "objects": { "type": "integer", "minimum": 0, "maximum": 4294967295, "default": 0 },
+        "terminated": { "type": "integer", "minimum": 0, "maximum": 255, "default": 3 }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -93,9 +93,10 @@ be one whose standard library and ABI are the library's:
 
 - **Windows**: MSVC (Visual Studio) or clang-cl, of the same version as the library's or a later
   one; `lib/windows-*/FrostFaceBuild.cmake` names it. MSVC links what an older version built, never
-  what a newer one did. The C runtime is the DLL one, `/MD` (`/MDd` in Debug), CMake's default: a
-  project built with the static runtime (`/MT`, `CMAKE_MSVC_RUNTIME_LIBRARY` `MultiThreaded`) cannot
-  link it. MinGW cannot either.
+  what a newer one did. The libraries are built with MSVC 14.44 (cl 19.44), Visual Studio 2022
+  17.14's, so Visual Studio 2022 17.14 and every Visual Studio 2026 link them. The C runtime is the
+  DLL one, `/MD` (`/MDd` in Debug), CMake's default: a project built with the static runtime (`/MT`,
+  `CMAKE_MSVC_RUNTIME_LIBRARY` `MultiThreaded`) cannot link it. MinGW cannot either.
 - **Linux**: GCC 11 or later, or Clang with the libstdc++ of GCC 11 or later (the default compiler
   of Ubuntu 22.04, Debian 12, RHEL 9, Fedora 34 and their later releases; gcc-toolset-11 or later on
   RHEL 8), on glibc 2.28 or later (RHEL 8, Debian 10, Ubuntu 18.10 and later). The library is built with GCC's C++11 string ABI, the default since

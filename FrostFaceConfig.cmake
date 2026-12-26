@@ -13,9 +13,12 @@
 # or WebAssembly (WASI, through wasi-sdk's toolchain file, or Emscripten, through emsdk's), each with
 # its folder in lib/. -DFROSTFACE_PLATFORM=<folder> picks one by hand.
 #
-# Sets FrostFace_PLATFORM (the folder), FrostFace_LIBRARY (the library in it: frostface.lib or
-# libfrostface.a), FrostFace_LIBRARY_DEBUG (Windows: frostfaced.lib, which Debug links) and
-# FrostFace_INCLUDE_DIR. README.md beside this file says what a project needs to link it.
+# On Windows a project whose CMAKE_MSVC_RUNTIME_LIBRARY, set before this, links the C runtime in
+# (/MT) outside Debug gets the library built for that.
+#
+# Sets FrostFace_PLATFORM (the folder), FrostFace_LIBRARY (the library in it: frostface.lib,
+# frostface-mt.lib or libfrostface.a), FrostFace_LIBRARY_DEBUG (Windows: frostfaced.lib, which Debug
+# links) and FrostFace_INCLUDE_DIR. README.md beside this file says what a project needs to link it.
 
 cmake_policy(PUSH)
 cmake_policy(VERSION 3.16...3.31)
@@ -105,6 +108,17 @@ set(_frostface_libdir "${_frostface_root}/lib/${FrostFace_PLATFORM}")
 if(FrostFace_PLATFORM MATCHES "^windows-")
     set(FrostFace_LIBRARY "${_frostface_libdir}/frostface.lib")
     set(FrostFace_LIBRARY_DEBUG "${_frostface_libdir}/frostfaced.lib")
+    # Without its $<$<CONFIG:Debug>:...>, the variable names the runtime of every configuration but
+    # Debug: MultiThreaded, or MultiThreadedDLL.
+    string(GENEX_STRIP "${CMAKE_MSVC_RUNTIME_LIBRARY}" _frostface_runtime)
+    if(_frostface_runtime STREQUAL "MultiThreaded")
+        set(FrostFace_LIBRARY "${_frostface_libdir}/frostface-mt.lib")
+        if(NOT _frostface_error AND EXISTS "${_frostface_libdir}/frostface.lib" AND NOT EXISTS "${FrostFace_LIBRARY}")
+            string(CONCAT _frostface_error "the project links the C runtime in (CMAKE_MSVC_RUNTIME_LIBRARY is "
+                                         "MultiThreaded), and lib/${FrostFace_PLATFORM} has no frostface-mt.lib")
+        endif()
+    endif()
+    unset(_frostface_runtime)
 else()
     set(FrostFace_LIBRARY "${_frostface_libdir}/libfrostface.a")
     set(FrostFace_LIBRARY_DEBUG "${FrostFace_LIBRARY}")
@@ -197,7 +211,7 @@ if(NOT TARGET FrostFace::frostface_lib)
         INTERFACE_COMPILE_FEATURES cxx_std_20)
     if(FrostFace_PLATFORM MATCHES "^windows-")
         # MSVC links a Debug program (/MDd, _ITERATOR_DEBUG_LEVEL 2) only with a Debug library.
-        # Every other configuration takes the Release one, built /MD.
+        # Every other configuration takes the Release one, built /MD, or /MT for a project that is.
         set_target_properties(FrostFace::frostface_lib PROPERTIES
             IMPORTED_LOCATION_DEBUG "${FrostFace_LIBRARY_DEBUG}")
     elseif(FrostFace_PLATFORM MATCHES "^wasi-")

@@ -9,7 +9,8 @@ built for every platform it supports, with its C++20 headers. The interface is d
 
 ```text
 include/frostface/            the C++ headers: #include <frostface/wfd/wfd.h>
-lib/windows-x86_64/           frostface.lib (Release, /MD) and frostfaced.lib (Debug, /MDd)
+lib/windows-x86_64/           frostface.lib (Release, /MD), frostface-mt.lib (Release, /MT) and
+                              frostfaced.lib (Debug, /MDd)
 lib/windows-arm64/            the same
 lib/linux-x86_64/             libfrostface.a
 lib/linux-arm64/              the same
@@ -53,7 +54,8 @@ target_link_libraries(app PRIVATE FrostFace::frostface_lib)
 ```
 
 The target asks for C++20 (`cxx_std_20`), and on Windows links `frostfaced.lib` into the Debug
-configuration and `frostface.lib` into every other.
+configuration and `frostface.lib` into every other, or `frostface-mt.lib` when the project links the
+C runtime in (see [What a project needs](#what-a-project-needs)).
 
 The package picks the `lib/` folder for the platform your compiler targets: the operating system,
 and x86_64 or arm64 (on macOS the one `CMAKE_OSX_ARCHITECTURES` names; on Windows the one Visual
@@ -95,8 +97,11 @@ be one whose standard library and ABI are the library's:
   one; `lib/windows-*/FrostFaceBuild.cmake` names it. MSVC links what an older version built, never
   what a newer one did. The libraries are built with MSVC 14.44 (cl 19.44), Visual Studio 2022
   17.14's, so Visual Studio 2022 17.14 and every Visual Studio 2026 link them. The C runtime is the
-  DLL one, `/MD` (`/MDd` in Debug), CMake's default: a project built with the static runtime (`/MT`,
-  `CMAKE_MSVC_RUNTIME_LIBRARY` `MultiThreaded`) cannot link it. MinGW cannot either.
+  DLL one, `/MD` (`/MDd` in Debug), CMake's default. A project built with the static one (`/MT`)
+  links `frostface-mt.lib`, which the CMake package picks when `CMAKE_MSVC_RUNTIME_LIBRARY` is set
+  before the package is found. There is no `/MTd` library: such a project keeps `/MDd` in Debug,
+  with `CMAKE_MSVC_RUNTIME_LIBRARY` as `MultiThreaded$<$<CONFIG:Debug>:DebugDLL>`. MinGW cannot link
+  any of them.
 - **Linux**: GCC 11 or later, or Clang with the libstdc++ of GCC 11 or later (the default compiler
   of Ubuntu 22.04, Debian 12, RHEL 9, Fedora 34 and their later releases; gcc-toolset-11 or later on
   RHEL 8), on glibc 2.28 or later (RHEL 8, Debian 10, Ubuntu 18.10 and later). The library is built with GCC's C++11 string ABI, the default since
